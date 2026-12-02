@@ -1,7 +1,7 @@
 import unittest
 from collections import Counter
 
-from day1 import Least_Common, Most_Common
+from day1 import least_common, most_common
 
 
 class TestDay1(unittest.TestCase):
@@ -30,7 +30,7 @@ class TestDay1(unittest.TestCase):
             76,
         ]
         expected = 186276
-        self.assertEqual(Most_Common(Counter(id_list)), expected)
+        self.assertEqual(most_common(Counter(id_list)), expected)
 
     def test_least_common_example(self):
         id_list = [
@@ -57,7 +57,7 @@ class TestDay1(unittest.TestCase):
             76,
         ]
         expected = 193050
-        self.assertEqual(Least_Common(Counter(id_list)), expected)
+        self.assertEqual(least_common(Counter(id_list)), expected)
 
 
 if __name__ == "__main__":
