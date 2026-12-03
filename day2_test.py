@@ -3,7 +3,7 @@ import unittest
 from day2 import distance_travelled, maximize_distance
 
 
-class TestDay1(unittest.TestCase):
+class TestDay2(unittest.TestCase):
     def test_example_1(self):
         program = "obbvb"
         expected = 16
