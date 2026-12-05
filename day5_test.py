@@ -104,11 +104,11 @@ def test_backspace(display_num, expected: int) -> None:
 
 def test_three_presses() -> None:
     raw_buttons = "[9] [*9] [/2] [1->9] [oct] [bksp]\n"
-    operations = register_operations(raw_buttons.split())
+    operations = register_operations(list(raw_buttons.split()))
     assert three_presses(operations) == 4268
 
 
 def test_four_digits() -> None:
     raw_buttons = "[9] [*9] [/2] [1->9] [oct] [bksp]\n"
-    operations = register_operations(raw_buttons.split())
+    operations = register_operations(list(raw_buttons.split()))
     assert four_digits(operations) == 35332647
