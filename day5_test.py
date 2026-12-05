@@ -1,6 +1,16 @@
 import pytest
 
-from day5 import append, backspace, divide, multiply, octal
+from day5 import (
+    append,
+    backspace,
+    divide,
+    four_digits,
+    multiply,
+    octal,
+    register_operations,
+    substitute,
+    three_presses,
+)
 
 
 @pytest.mark.parametrize(
@@ -51,6 +61,19 @@ def test_divide(button_num, display_num, expected: int) -> None:
 
 
 @pytest.mark.parametrize(
+    "old_digit, new_digit, display_num, expected",
+    [
+        ("0", "8", 0, 8),
+        ("1", "8", 101, 808),
+        ("1", "9", 1234, 9234),
+    ],
+)
+def test_substitute(old_digit, new_digit: str, display_num, expected: int) -> None:
+    sub_button = substitute(old_digit, new_digit)
+    assert sub_button(display_num) == expected
+
+
+@pytest.mark.parametrize(
     "display_num, expected",
     [
         (0, 0),
@@ -77,3 +100,15 @@ def test_octal(display_num, expected: int) -> None:
 )
 def test_backspace(display_num, expected: int) -> None:
     assert backspace(display_num) == expected
+
+
+def test_three_presses() -> None:
+    raw_buttons = "[9] [*9] [/2] [1->9] [oct] [bksp]\n"
+    operations = register_operations(raw_buttons.split())
+    assert three_presses(operations) == 4268
+
+
+def test_four_digits() -> None:
+    raw_buttons = "[9] [*9] [/2] [1->9] [oct] [bksp]\n"
+    operations = register_operations(raw_buttons.split())
+    assert four_digits(operations) == 35332647

@@ -1,6 +1,5 @@
 import re
 from collections.abc import Callable
-from itertools import permutations
 
 PATTERN = re.compile(
     r"\[(?P<append>\d)\]|"
@@ -12,38 +11,34 @@ PATTERN = re.compile(
 )
 
 
-def register_operation(button: str) -> Callable:
-    m = PATTERN.match(button)
-    if m == None:
-        raise ValueError(f"Unknown button: {button}")
-    match m.lastgroup:
-        case "append":
-            button_num = int(m.group("append"))
-            name = f"append {button_num}"
-            function = append(button_num)
-        case "multiply":
-            button_num = int(m.group("multiply"))
-            name = f"multiply by {button_num}"
-            function = multiply(button_num)
-        case "divide":
-            button_num = int(m.group("divide"))
-            name = f"divide by {button_num}"
-            function = divide(button_num)
-        case "substitute":
-            button_text = m.group("substitute")
-            button_digits = button_text.split("->")
-            name = f"substitute {m.group('substitute')}"
-            function = substitute(*button_digits)
-        case "octal":
-            name = "octal"
-            function = octal
-        case "backspace":
-            name = "backspace"
-            function = backspace
-        case _:
+def register_operations(buttons: list[str]) -> list[Callable]:
+    operations = []
+    for button in buttons:
+        m = PATTERN.match(button)
+        if m == None:
             raise ValueError(f"Unknown button: {button}")
-
-    return function
+        match m.lastgroup:
+            case "append":
+                button_num = int(m.group("append"))
+                function = append(button_num)
+            case "multiply":
+                button_num = int(m.group("multiply"))
+                function = multiply(button_num)
+            case "divide":
+                button_num = int(m.group("divide"))
+                function = divide(button_num)
+            case "substitute":
+                button_text = m.group("substitute")
+                button_digits = button_text.split("->")
+                function = substitute(*button_digits)
+            case "octal":
+                function = octal
+            case "backspace":
+                function = backspace
+            case _:
+                raise ValueError(f"Unknown button: {button}")
+        operations.append(function)
+    return operations
 
 
 def append(button_num: int) -> Callable[[int], int]:
@@ -92,12 +87,7 @@ def backspace(display_num: int) -> int:
     return int(display_text)
 
 
-def main() -> None:
-    operations = []
-    with open("day5_input.txt") as input:
-        raw_buttons = input.read()
-    for button in raw_buttons.split():
-        operations.append(register_operation(button))
+def three_presses(operations: list[Callable]) -> int:
     display_states = {0}
     for _ in range(3):
         new_display_states = set()
@@ -105,8 +95,38 @@ def main() -> None:
             for operation in operations:
                 new_display_states.add(operation(state))
         display_states = new_display_states
+    print("3 Button Presses".center(20, "="))
     print(f"{len(display_states)} unique display states reached.")
-    print(f"Total: {sum(display_states)}")
+    total = sum(display_states)
+    print(f"Total: {total}")
+    return total
+
+
+def four_digits(operations: list[Callable]) -> int:
+    display_states = set()
+    new_display_states = {0}
+    while not new_display_states <= display_states:
+        display_states |= new_display_states
+        new_display_states = set()
+        for state in display_states:
+            for operation in operations:
+                result = operation(state)
+                if len(str(result)) <= 4:
+                    new_display_states.add(result)
+    print("4 Digits Maximum".center(20, "="))
+    print(f"{len(display_states)} unique display states reached.")
+    total = sum(display_states)
+    print(f"Total: {total}")
+    return total
+
+
+def main() -> None:
+    operations = []
+    with open("day5_input.txt") as input:
+        raw_buttons = input.read()
+    operations = register_operations(raw_buttons.split())
+    three_presses(operations)
+    four_digits(operations)
 
 
 if __name__ == "__main__":
