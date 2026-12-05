@@ -28,18 +28,18 @@ def compare_segments(seg_a, seg_b: str) -> bool:
 
 def main() -> None:
     with open("day4_input.txt") as input:
-        barcodes = input.readlines()
+        raw_barcode = input.read()
+        barcodes = raw_barcode.split()
+        huge_barcode = "".join(barcodes)
     instructions = 0
-    complete = 0
-    for partial_code in barcodes:
-        result = fit_instruction(partial_code.strip())
+    for barcode in barcodes:
+        result = fit_instruction(barcode)
         if result == None:
-            print(f"Couldn't fit instruction for {partial_code.strip}")
+            print(f"Couldn't fit instruction for {barcode}")
         else:
             instructions += result
-        complete += 1
-        print(f"{complete} complete.")
     print(f"Instructions Needed: {instructions}")
+    print(f"Huge Barcode: {fit_instruction(huge_barcode)}")
 
 
 if __name__ == "__main__":
