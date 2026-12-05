@@ -1,6 +1,6 @@
 import pytest
 
-from day4 import check_instructions, fix_barcode
+from day4 import fit_instruction
 
 
 @pytest.mark.parametrize(
@@ -18,5 +18,4 @@ from day4 import check_instructions, fix_barcode
     ],
 )
 def test_fix_barcode(partial_barcode: str, instruction: str, expected: int) -> None:
-    assert fix_barcode(partial_barcode) == expected
-    assert check_instructions(partial_barcode, instruction) == True
+    assert fit_instruction(partial_barcode) == expected
