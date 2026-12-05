@@ -44,9 +44,9 @@ def main() -> None:
     instructions = 0
     complete = 0
     for partial_code in barcodes:
-        instructions += fix_barcode(partial_code)
+        instructions += fix_barcode(partial_code.strip())
         complete += 1
-        print(f"{complete} complete")
+        print(f"{complete} complete.")
     print(f"Instructions Needed: {instructions}")
 
 
