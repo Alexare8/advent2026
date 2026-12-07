@@ -1,3 +1,6 @@
+### I never figured out how to get these tests to run. The global variables broke it.
+
+
 import pytest
 
 from day7 import Coord, between_path, parse_coord, relative_path, resolve_path
@@ -21,20 +24,6 @@ raw_instructions = [
     "Y is at 2,2",
     "Z is at 0,0",
 ]
-
-# instruction_dict = {
-#     "A": "at 10606,13707",
-#     "B": "+17,-161 from A",
-#     "C": "-91,+60 from D",
-#     "E": "at 10379,13888",
-#     "G": "+0,-0 from H",
-#     "SHOVEL": "between F and C",
-#     "F": "at 9960,13817",
-#     "D": "between E and B",
-#     "X": "at 10,10",
-#     "Y": "at 2,2",
-#     "Z": "at 0,0",
-# }
 
 
 @pytest.mark.parametrize(
