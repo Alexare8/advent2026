@@ -17,8 +17,8 @@ def create_graph(raw_connections: list[str]) -> nx.Graph:
     return light_grid
 
 
-# def find_bounds(graph: Graph, fixed_points: dict[str, Coord]) -> tuple[Coord, Coord]:
-#     return ((0, 0), (100, 100))
+def subtract_coords(first_coord, second_coord: Coord) -> Coord:
+    return (first_coord[0] - second_coord[0], first_coord[1] - second_coord[1])
 
 
 def main() -> None:
@@ -46,34 +46,54 @@ def main() -> None:
     fixed_points = {"1": (47, 30), "2": (29, 59), "3": (56, 35)}
     target = "2026"
 
-    manhattan_dists = {
-        node: (len(nx.shortest_path(light_grid, node, target)) - 1)
-        for node in fixed_points
-    }
+    corners = [node for node, value in eccen.items() if value == max(eccen.values())]
+    first_corner = corners[0]
+    corners.sort(key=lambda a: nx.shortest_path_length(light_grid, a, first_corner))
 
-    candidate_coords = set()
-    for fixed_node, distance in manhattan_dists.items():
-        new_candidates = set()
-        fixed_x, fixed_y = fixed_points[fixed_node]
-        x = distance
-        y = 0
-        while x >= 0:
-            new_candidates.add((fixed_x + x, fixed_y + y))
-            new_candidates.add((fixed_x - x, fixed_y + y))
-            new_candidates.add((fixed_x + x, fixed_y - y))
-            new_candidates.add((fixed_x - x, fixed_y - y))
-            x -= 1
-            y += 1
+    # Set up each of the 8 possibilities for order of corners in top-left, bottom-left, top-right, bottom-right order
+    corner_permutations = [
+        [corners[0], corners[1], corners[2], corners[3]],
+        [corners[0], corners[2], corners[1], corners[3]],
+        [corners[1], corners[0], corners[3], corners[2]],
+        [corners[1], corners[3], corners[0], corners[2]],
+        [corners[2], corners[0], corners[3], corners[1]],
+        [corners[2], corners[3], corners[0], corners[1]],
+        [corners[3], corners[1], corners[2], corners[0]],
+        [corners[3], corners[2], corners[1], corners[0]],
+    ]
 
-        if len(candidate_coords) == 0:
-            candidate_coords = new_candidates
-        else:
-            candidate_coords &= new_candidates
+    points_of_interest = list(fixed_points.keys())
+    points_of_interest.append(target)
 
-    if len(candidate_coords) != 1:
-        raise RuntimeError("Failed to resolve single candidate.")
-    target_coord = candidate_coords.pop()
-    print(f"Node {target} is at: {target_coord[0]}, {target_coord[1]}")
+    for top_left, bottom_left, top_right, bottom_right in corner_permutations:
+        grid = []
+        left_edge = nx.shortest_path(light_grid, top_left, bottom_left)
+        right_edge = nx.shortest_path(light_grid, top_right, bottom_right)
+        for i in range(len(left_edge)):
+            grid.append(nx.shortest_path(light_grid, left_edge[i], right_edge[i]))
+
+        relative_coords = {}
+        for point in points_of_interest:
+            for u, row in enumerate(grid):
+                done = False
+                for v, node in enumerate(row):
+                    if node == point:
+                        relative_coords[node] = (u, v)
+                        done = True
+                        break
+                if done:
+                    break
+
+        offsets = {
+            node: subtract_coords(relative_coords[node], fixed_points[node])
+            for node in fixed_points
+        }
+        if offsets["1"] == offsets["2"] and offsets["1"] == offsets["3"]:
+            target_coords = subtract_coords(relative_coords[target], offsets["1"])
+            print(f"Target node {target} at coordinates {target_coords}")
+            return
+
+    raise RuntimeError("Failed to find coordinates for target node")
 
 
 if __name__ == "__main__":
