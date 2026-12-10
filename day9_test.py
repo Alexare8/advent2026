@@ -1,6 +1,6 @@
 import pytest
 
-from day9 import Board, complete_loop, deduce_traces, print_time
+from day9 import Board, deduce_traces, print_time, traverse_loop
 
 
 @pytest.mark.parametrize(
@@ -179,5 +179,5 @@ def test_print_time(board: Board, expected: int) -> None:
         ),
     ],
 )
-def test_complete_loop(board: Board, expected: int) -> None:
-    assert complete_loop(board) == expected
+def test_traverse_loop(board: Board, expected: int) -> None:
+    assert traverse_loop(board) == expected
