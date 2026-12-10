@@ -106,6 +106,10 @@ def deduce_traces(broken_board: Board) -> Board:
     return board
 
 
+def complete_loop(board: Board) -> Board:
+    return [[]]
+
+
 def print_time(board: Board) -> int:
     total_print_time = 0
     for row, line in enumerate(board):
