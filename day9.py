@@ -52,11 +52,11 @@ def deduce_traces(broken_board: Board) -> Board:
 
     if board[0][0] == ".":
         board[0][0] = "F"
-    if board[height - 1][0] != ".":
+    if board[height - 1][0] == ".":
         board[height - 1][0] = "L"
-    if board[height - 1][width - 1] != ".":
+    if board[height - 1][width - 1] == ".":
         board[height - 1][width - 1] = "J"
-    if board[0][width - 1] != ".":
+    if board[0][width - 1] == ".":
         board[0][width - 1] = "7"
 
     changes_made = True
