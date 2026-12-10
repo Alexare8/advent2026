@@ -11,10 +11,6 @@ BASE_PRINT_TIME = {
 }
 
 
-# I need to be able to distinguish between:
-# blocked connection (#, edge, ->F)
-# connection (->J)
-# uncertain (.)
 def get_neighbors(board: Board, row, col: int) -> dict[str, str]:
     neighbors = {}
 
@@ -56,19 +52,16 @@ def deduce_traces(broken_board: Board) -> Board:
 
     if board[0][0] == ".":
         board[0][0] = "F"
-    if board[0][height - 1] != ".":
-        board[0][height - 1] = "L"
-    if board[width - 1][height - 1] != ".":
-        board[width - 1][height - 1] = "J"
-    if board[width - 1][0] != ".":
-        board[width - 1][0] = "7"
+    if board[height - 1][0] != ".":
+        board[height - 1][0] = "L"
+    if board[height - 1][width - 1] != ".":
+        board[height - 1][width - 1] = "J"
+    if board[0][width - 1] != ".":
+        board[0][width - 1] = "7"
 
     changes_made = True
-    iteration = 0
     while changes_made:
-        iteration += 1
-        print(f"iteration: {iteration}")
-        previous_board = board.copy()
+        previous_board = [line.copy() for line in board]
 
         for row, line in enumerate(board):
             for column, trace in enumerate(line):
@@ -86,7 +79,6 @@ def deduce_traces(broken_board: Board) -> Board:
                     if state != "blocked"
                 ]
                 if len(connected_sides) == 2:
-                    print(f"Two connected sides at {row}, {column}")
                     connections = connected_sides
                 elif len(unblocked_sides) == 2:
                     connections = unblocked_sides
@@ -110,7 +102,6 @@ def deduce_traces(broken_board: Board) -> Board:
                 board[row][column] = fix
 
         changes_made = board != previous_board
-        print(f"changes_made: {changes_made}")
 
     return board
 
@@ -129,12 +120,13 @@ def print_time(board: Board) -> int:
 def main() -> None:
     with open("day9_input.txt") as input:
         raw_input = input.read()
-    board = [[char for char in line.strip()] for line in raw_input]
+    lines = [line.strip() for line in raw_input.strip().split("\n")]
+    board = [[char for char in line] for line in lines]
     fixed_board = deduce_traces(board)
     time = print_time(fixed_board)
 
     for line in fixed_board:
-        print(line)
+        print("".join(line))
     print(f"Repairing this board would take {time} microseconds.")
 
 
