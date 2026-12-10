@@ -11,31 +11,42 @@ BASE_PRINT_TIME = {
 }
 
 
-# This isn't enough information, see note in deduce_traces
-def get_connections(board: Board, row, col: int) -> dict[str, str | None]:
-    connections = {}
+# I need to be able to distinguish between:
+# blocked connection (#, edge, ->F)
+# connection (->J)
+# uncertain (.)
+def get_neighbors(board: Board, row, col: int) -> dict[str, str]:
+    neighbors = {}
 
-    if row - 1 >= 0 or (up := board[row - 1][col]) == "#":
-        connections["up"] = None
+    if row - 1 < 0 or (up := board[row - 1][col]) in "#-JL":
+        neighbors["up"] = "blocked"
+    elif up in "|F7":
+        neighbors["up"] = "connected"
     else:
-        connections["up"] = up in "|F7"
+        neighbors["up"] = "unknown"
 
-    if col - 1 >= 0 or (left := board[row][col - 1]) == "#":
-        connections["left"] = None
+    if col - 1 < 0 or (left := board[row][col - 1]) in "#|7J":
+        neighbors["left"] = "blocked"
+    elif left in "-FL":
+        neighbors["left"] = "connected"
     else:
-        connections["left"] = left in "-FL"
+        neighbors["left"] = "unknown"
 
-    if row + 1 < len(board) or (down := board[row + 1][col]) == "#":
-        connections["down"] = None
+    if row + 1 >= len(board) or (down := board[row + 1][col]) in "#-F7":
+        neighbors["down"] = "blocked"
+    elif down in "|LJ":
+        neighbors["down"] = "connected"
     else:
-        connections["down"] = down in "|LJ"
+        neighbors["down"] = "unknown"
 
-    if col + 1 < len(board[0]) or (right := board[row][col + 1]) == "#":
-        connections["right"] = None
+    if col + 1 >= len(board[0]) or (right := board[row][col + 1]) in "#|FL":
+        neighbors["right"] = "blocked"
+    elif right in "-7J":
+        neighbors["right"] = "connected"
     else:
-        connections["right"] = right in "-7J"
+        neighbors["right"] = "unknown"
 
-    return connections
+    return neighbors
 
 
 def deduce_traces(broken_board: Board) -> Board:
@@ -52,42 +63,54 @@ def deduce_traces(broken_board: Board) -> Board:
     if board[width - 1][0] != ".":
         board[width - 1][0] = "7"
 
-    previous_board = []
-    while previous_board != board:
-        previous_board = board
+    changes_made = True
+    iteration = 0
+    while changes_made:
+        iteration += 1
+        print(f"iteration: {iteration}")
+        previous_board = board.copy()
+
         for row, line in enumerate(board):
             for column, trace in enumerate(line):
                 if trace != ".":
                     continue
-                conns = get_connections(board, row, column)
-
-                # This connection information isn't detailed enough
-                # I need to be able to distinguish between:
-                # blocked connection (#, edge, ->F)
-                # available connection (->J)
-                # uncertain (.)
-                valid_connections = sum(1 for connection in conns if connection)
-                if valid_connections != 2:
+                neighbors = get_neighbors(board, row, column)
+                connected_sides = [
+                    neighbor
+                    for neighbor, state in neighbors.items()
+                    if state == "connected"
+                ]
+                unblocked_sides = [
+                    neighbor
+                    for neighbor, state in neighbors.items()
+                    if state != "blocked"
+                ]
+                if len(connected_sides) == 2:
+                    print(f"Two connected sides at {row}, {column}")
+                    connections = connected_sides
+                elif len(unblocked_sides) == 2:
+                    connections = unblocked_sides
+                else:
                     continue
+
                 fix = "."
-                if conns["up"] and conns["down"]:
+                if "up" in connections and "down" in connections:
                     fix = "|"
-                elif conns["left"] and conns["right"]:
+                elif "left" in connections and "right" in connections:
                     fix = "-"
-                elif conns["down"] and conns["right"]:
-                    fix = "F"
-                elif conns["up"] and conns["right"]:
-                    fix = "L"
-                elif conns["up"] and conns["left"]:
+                elif "up" in connections and "left" in connections:
                     fix = "J"
-                elif conns["down"] and conns["left"]:
+                elif "down" in connections and "left" in connections:
                     fix = "7"
+                elif "up" in connections and "right" in connections:
+                    fix = "L"
+                elif "down" in connections and "right" in connections:
+                    fix = "F"
 
                 board[row][column] = fix
 
-        for line in board:
-            print(line)
-        print()
+        changes_made = board != previous_board
+        print(f"changes_made: {changes_made}")
 
     return board
 
@@ -117,6 +140,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
-
-# TODO: fix neighbor information. See note in deduce_traces
