@@ -10,6 +10,22 @@ BASE_PRINT_TIME = {
     "J": 13,
 }
 
+TRACE_CONNECTIONS = {
+    "|": {"up", "down"},
+    "-": {"left", "right"},
+    "F": {"down", "right"},
+    "7": {"down", "left"},
+    "L": {"up", "right"},
+    "J": {"up", "left"},
+}
+
+REVERSE_DIR = {
+    "up": "down",
+    "down": "up",
+    "left": "right",
+    "right": "left",
+}
+
 
 def get_neighbors(board: Board, row, col: int) -> dict[str, str]:
     neighbors = {}
@@ -46,7 +62,7 @@ def get_neighbors(board: Board, row, col: int) -> dict[str, str]:
 
 
 def deduce_traces(broken_board: Board) -> Board:
-    board = broken_board
+    board = [line.copy() for line in broken_board]
     width = len(board[0])
     height = len(board)
 
@@ -68,100 +84,93 @@ def deduce_traces(broken_board: Board) -> Board:
                 if trace != ".":
                     continue
                 neighbors = get_neighbors(board, row, column)
-                connected_sides = [
+                connected_sides = {
                     neighbor
                     for neighbor, state in neighbors.items()
                     if state == "connected"
-                ]
-                available_sides = [
+                }
+                available_sides = {
                     neighbor
                     for neighbor, state in neighbors.items()
                     if state != "blocked"
-                ]
-                if len(connected_sides) == 2:       # the connection is already determined
-                    connections = connected_sides   # or
-                elif len(available_sides) == 2:     # there's only one connection possible
+                }
+                if len(connected_sides) == 2:  # the connection is already determined
+                    connections = connected_sides  # or
+                elif len(available_sides) == 2:  # there's only one connection possible
                     connections = available_sides
-                else:                               # else
-                    continue                        # not decidable
+                else:  # else
+                    continue  # not decidable
 
-                # TODO make this a lookup
-                if "up" in connections and "down" in connections:
-                    fix = "|"
-                elif "left" in connections and "right" in connections:
-                    fix = "-"
-                elif "up" in connections and "left" in connections:
-                    fix = "J"
-                elif "down" in connections and "left" in connections:
-                    fix = "7"
-                elif "up" in connections and "right" in connections:
-                    fix = "L"
-                else: # "down" in connections and "right" in connections:
-                    fix = "F"
-
-                board[row][column] = fix
+                for trace, conn_list in TRACE_CONNECTIONS.items():
+                    if connections == conn_list:
+                        board[row][column] = trace
 
         changes_made = board != previous_board
 
     return board
 
 
-def traverse_loop(board: Board) -> (Board):
-    origin = (-1, -1)
+def traverse_loop(board: Board) -> Board:
+    origin = None
+    obstructions = 0
     for row, line in enumerate(board):
-        done = False
         for column, trace in enumerate(line):
-            if trace not in ".#":
+            if trace == "#":
+                obstructions += 1
+            elif origin == None and trace != ".":
                 origin = (row, column)
-                done = True
-                break
-        if done:
-            break
-    #TODO: count obstructions in this loop
 
-    loop_length = # TODO board size - obstructions
-    guess_stack = []
+    if origin == None:
+        raise ValueError("Failed to find starting trace on board")
+
+    loop_length = len(board) * len(board[0]) - obstructions
+    print(f"loop_length: {loop_length}")
     neighbors = get_neighbors(board, *origin)
-    last_dir = next(neighbor for neighbor, state in neighbors.items() if neighbor == "connected")
-    guess_stack.append((board, origin, last_dir, 0))
+    initial_dir = REVERSE_DIR[
+        next(neighbor for neighbor, state in neighbors.items() if state == "connected")
+    ]
+    initial_visited = []
+    guess_stack = []
+    guess_stack.append((board, origin, initial_dir, 0, initial_visited))
     while len(guess_stack) > 0:
-        current_board, location, last_dir, path_length = guess_stack.pop()
+        current_board, location, last_dir, path_length, visited = guess_stack.pop()
         row, column = location
         trace = current_board[row][column]
         wrong_guess = False
-        while trace != ".": # keep stepping until we finish or need to guess
-            #TODO: this is broken. starts on origin with wrong path_length, gives up immediately
-            if location == origin:
+        # keep stepping through known traces until we finish or need to guess
+        while trace != ".":
+            if (row, column) == origin:
                 if path_length == loop_length:
-                    return current_board
-                else:   # On origin but length is wrong, quit to next guess
+                    return current_board  # Success, loop complete
+                elif path_length != 0:
+                    print(
+                        f"{(row, column)}, path_length: {path_length}, \033[33mreached origin with wrong length\033[0m"
+                    )
                     wrong_guess = True
-                    break
+                    break  # On origin but length is wrong, quit to next guess
+                elif (row, column) in visited:
+                    print(f"{(row, column)}, \033[31mreached visited cell again\033[0m")
+                    wrong_guess = True
+                    break  # This shouldn't be possible
 
-            if trace == "|":
-                possible_steps = ["up", "down"]
-            elif trace == "-":
-                possible_steps = ["left", "right"]
-            elif trace == "F":
-                possible_steps = ["down", "right"]
-            elif trace == "L":
-                possible_steps = ["up", "right"]
-            elif trace == "J":
-                possible_steps = ["up", "left"]
-            else: # trace == "7"
-                possible_steps = ["down", "left"]
-                                            # TODO change both of these sets of ifs into lookups
-            possible_steps.remove(reverse_dir[last_dir])
-            dir = possible_steps[0]
+            visited.append((row, column))
+
+            # Find the two connedted directions
+            possible_steps = TRACE_CONNECTIONS[trace].copy()
+            possible_steps.remove(REVERSE_DIR[last_dir])
+
+            # Step in the direction we didn't arrive from
+            dir = possible_steps.pop()
             if dir == "up":
                 row -= 1
             elif dir == "down":
                 row += 1
             elif dir == "left":
                 column -= 1
-            else: #dir == "right"
+            else:  # dir == "right"
                 column += 1
 
+            # Update our current state, then loop to next step
             path_length += 1
             last_dir = dir
             trace = current_board[row][column]
@@ -169,18 +178,47 @@ def traverse_loop(board: Board) -> (Board):
         if wrong_guess:
             continue
 
-        #Currently on unknown trace, add each possible guess to the queue
+        # We are on an unknown trace, so we need to guess what it might be
         neighbors = get_neighbors(current_board, row, column)
-        possible_connections = [neighbor for neighbor, state in neighbors.items() if neighbor != reverse_dir[last_dir] and state != "blocked"]
-        for connection in possible_connections:
-            connections = [connection, reverse_dir[last_dir]]
-            trace_guess = ""
-            for possible_trace, trace_connections in trace_connections.items():
-                if connections == trace_connections:
-                    trace_guess = possible_trace
+        connected = {
+            neighbor
+            for neighbor, state in neighbors.items()
+            if neighbor != REVERSE_DIR[last_dir] and state == "connected"
+        }
+
+        # If 2 traces were connected to this ".", the deduce step would have filled it
+        # So this board must be malformed somehow
+        if len(connected) > 1:
+            print("\033[31mbad grid, abandon guess\033[0m")
+            continue
+
+        # Otherwise, find the available connections
+        else:
+            connections = {
+                neighbor
+                for neighbor, state in neighbors.items()
+                if neighbor != REVERSE_DIR[last_dir] and state != "blocked"
+            }
+        # And match them to each potentially correct trace
+        trace_guess = ""
+        for connection in connections:
+            connns = {connection, REVERSE_DIR[last_dir]}
+            trace_guess = next(
+                possible_trace
+                for possible_trace, trace_conns in TRACE_CONNECTIONS.items()
+                if trace_conns == connns
+            )
+
             guess_board = [line.copy() for line in current_board]
             guess_board[row][column] = trace_guess
-            guess_stack.append((guess_board, (row, column), last_dir, path_length))
+            improved_guess_board = deduce_traces(guess_board)
+            guess_stack.append(
+                (improved_guess_board, (row, column), last_dir, path_length, visited)
+            )
+            print(f"Guessing that {(row, column)} is '{trace_guess}'")
+
+        # If no appropriate connection is found for this ".", the iteraiton
+        # ends without adding to the stack, and the loop moves on
 
     raise RuntimeError("Failed to find complete loop.")
 
@@ -202,12 +240,15 @@ def main() -> None:
     lines = [line.strip() for line in raw_input.strip().split("\n")]
     board = [[char for char in line] for line in lines]
     partial_board = deduce_traces(board)
+    print(
+        f"Repairing partial board would take {print_time(partial_board)} microseconds"
+    )
+
     fixed_board = traverse_loop(partial_board)
-    time = print_time(fixed_board)
 
     for line in fixed_board:
         print("".join(line))
-    print(f"Repairing this board would take {time} microseconds.")
+    print(f"Repairing this board would take {print_time(fixed_board)} microseconds.")
 
 
 if __name__ == "__main__":
